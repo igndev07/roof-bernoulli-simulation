@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bernoulli Roof Uplift Simulation</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 850px;
+      margin: 20px auto;
+      line-height: 1.5;
+    }
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    .slider-container {
+      margin: 20px 0;
+    }
+    .roof-scene {
+      margin-top: 35px;
+      height: 250px;
+      position: relative;
+      border: 1px solid #ccc;
+      background: #f6f6f6;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+    .house {
+      position: absolute;
+      bottom: 0;
+      left: 25%;
+      width: 50%;
+      height: 100px;
+      background: #ddd;
+      border: 2px solid #999;
+      border-bottom: 4px solid #777;
+    }
+    .roof {
+      position: absolute;
+      bottom: 100px;
+      left: 24%;
+      width: 52%;
+      height: 35px;
+      background: #b33;
+      transform-origin: bottom center;
+      transition: transform 0.3s ease, bottom 0.3s ease;
+      border: 2px solid #822;
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
+    }
+    .wind-arrows {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 28px;
+      opacity: 0.3;
+      transition: opacity 0.3s;
+    }
+    .data-box {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background: #fafafa;
+      font-size: 15px;
+    }
+    .highlight {
+      font-weight: bold;
+      color: #b30000;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Bernoulli Roof Uplift Simulation</h1>
+  <p>
+    Adjust the wind speed to see how Bernoulli suction reduces pressure above the roof.  
+    When uplift force becomes equal to the roof’s weight, uplift begins.
+  </p>
+
+  <div class="slider-container">
+    <label for="windSpeed">
+      <b>Wind speed (m/s):</b> <span id="windValue">0</span>
+    </label><br><br>
+    <input type="range" id="windSpeed" min="0" max="60" step="1" value="0" style="width:100%;" />
+  </div>
+
+  <div class="data-box">
+    <b>Parameters:</b><br>
+    ρ (air) = 1.2 kg/m³<br>
+    ρₛ (steel) = 7800 kg/m³<br>
+    A (roof area) = 40 m²<br>
+    t (thickness) = 2 mm<br>
+    g = 9.81 m/s²<br><br>
+
+    <b>Formulas Used:</b><br>
+    Δp = ½ · ρ · V²<br>
+    F<sub>lift</sub> = Δp · A = ½ · ρ · A · V²<br>
+    W = ρ<sub>s</sub> · t · A · g<br>
+    Lift Ratio = F<sub>lift</sub> / W<br>
+    V<sub>crit</sub> = √(2 · ρ<sub>s</sub> · t · g / ρ)<br><br>
+
+    <b>Calculated Values:</b><br>
+    Δp = <span id="dpVal">0</span> Pa<br>
+    F<sub>lift</sub> = <span id="FliftVal">0</span> N<br>
+    W = <span id="WVal">0</span> N<br>
+    Ratio F<sub>lift</sub>/W = <span id="ratioVal">0</span><br>
+
+    <div class="highlight" id="statusText"></div>
+  </div>
+
+  <div class="roof-scene">
+    <div class="wind-arrows" id="windArrows">→ → → → →</div>
+    <div class="house"></div>
+    <div class="roof" id="roof"></div>
+  </div>
+
+  <script>
+    const rho = 1.2;
+    const rho_s = 7800;
+    const A = 40;
+    const t = 0.002;
+    const g = 9.81;
+    const W = rho_s * t * A * g;
+
+    document.getElementById("WVal").textContent = W.toFixed(1);
+
+    const windSlider = document.getElementById("windSpeed");
+
+    function updateSim() {
+      const V = Number(windSlider.value);
+      document.getElementById("windValue").textContent = V.toFixed(0);
+
+      const dp = 0.5 * rho * V * V;
+      const Flift = dp * A;
+      const ratio = Flift / W;
+
+      document.getElementById("dpVal").textContent = dp.toFixed(1);
+      document.getElementById("FliftVal").textContent = Flift.toFixed(1);
+      document.getElementById("ratioVal").textContent = ratio.toFixed(2);
+
+      const roof = document.getElementById("roof");
+      const arrows = document.getElementById("windArrows");
+      const status = document.getElementById("statusText");
+
+      arrows.style.opacity = 0.2 + V / 70;
+
+      let angle = Math.min(ratio * 35, 30);
+      let lift = Math.min(ratio * 25, 40);
+
+      roof.style.transform = `translateY(-${lift}px) rotate(${-angle}deg)`;
+
+      if (ratio < 0.3) status.textContent = "Safe: Uplift much smaller than weight.";
+      else if (ratio < 1) status.textContent = "Warning: Significant uplift developing.";
+      else status.textContent = "Danger: Uplift ≥ Weight — Roof can lift!";
+    }
+
+    windSlider.addEventListener("input", updateSim);
+    updateSim();
+  </script>
+
+</body>
+</html>
